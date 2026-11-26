@@ -1,0 +1,32 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: bolsosmart
+      DB_USER: bolsosmart
+      DB_PASSWORD: ${DB_PASSWORD:?Copie .env.example para .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: bolsosmart
+      MARIADB_USER: bolsosmart
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Copie .env.example para .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - dados:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+volumes:
+  dados:
